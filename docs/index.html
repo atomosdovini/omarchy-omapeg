@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmaPeg: peg solitaire that lives on your desktop · Omarchy plugin</title>
+<meta name="description" content="Peg solitaire (Resta 1) for Omarchy. A small board floats above your windows, folds into a tab on the screen edge and remembers your game. Click or drag to jump, undo, English and European boards.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OmaPeg: peg solitaire that lives on your desktop">
+<meta property="og:description" content="A round of peg solitaire between tasks. Floats above your windows, minimizes to the screen edge, remembers everything. SUPER + ALT + P.">
+<meta property="og:image" content="https://atomosdovini.github.io/omarchy-omapeg/media/og.png">
+<meta property="og:url" content="https://atomosdovini.github.io/omarchy-omapeg/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/logo.png">
+<style>
+:root {
+  --bg: #0e0f15; --bg2: #13141c; --panel: #181a24; --line: #262938; --line2: #33364a;
+  --fg: #e6e7ef; --mute: #9aa0b8; --dim: #686e86;
+  --acc: #7aa2f7; --acc2: #bb9af7; --accD: #3d5a9e; --accL: #cfe0ff;
+  --mono: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+}
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased }
+a { color: inherit }
+code, kbd, pre { font-family: var(--mono) }
+kbd { font-size: .82em; padding: .12em .45em; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; background: var(--panel); color: var(--fg); white-space: nowrap }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px }
+[data-pt] { } .pt [data-l="en"], .en [data-l="pt"] { display: none !important }
+
+nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); background: rgba(14,15,21,.78); border-bottom: 1px solid rgba(38,41,56,.6) }
+nav .wrap { display: flex; align-items: center; gap: 22px; height: 60px }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -.01em }
+.brand img { width: 28px; height: 28px; border-radius: 7px }
+nav .links { display: flex; gap: 20px; margin-left: auto; font-size: 14px; color: var(--mute) }
+nav .links a { text-decoration: none } nav .links a:hover { color: var(--fg) }
+.lang { display: flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden }
+.lang button { background: none; border: 0; color: var(--mute); font: 600 12px var(--mono); padding: 6px 9px; cursor: pointer }
+.lang button.on { background: var(--fg); color: var(--bg) }
+.gh { font-size: 14px; text-decoration: none; padding: 7px 12px; border: 1px solid var(--line2); border-radius: 8px }
+.gh:hover { border-color: var(--mute) }
+
+.hero { padding: 64px 0 28px; position: relative; overflow: hidden }
+.hero::before { content: ""; position: absolute; inset: -30% -10% auto; height: 620px; background: radial-gradient(600px 300px at 30% 30%, rgba(122,162,247,.15), transparent 70%), radial-gradient(520px 280px at 75% 20%, rgba(187,154,247,.12), transparent 70%); pointer-events: none }
+.eyebrow { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--acc) }
+h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -.035em; margin: 14px 0 18px; font-weight: 800 }
+h1 em { font-style: normal; background: linear-gradient(90deg, var(--acc), var(--acc2)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.lead { font-size: clamp(17px, 2vw, 20px); color: var(--mute); max-width: 700px; margin: 0 0 28px }
+.lead b { color: var(--fg); font-weight: 600 }
+.install { display: flex; align-items: center; gap: 10px; max-width: 760px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 10px 10px 16px; font: 14px var(--mono); overflow: hidden }
+.install code { flex: 1; white-space: nowrap; overflow-x: auto; color: var(--fg); scrollbar-width: none }
+.install code::-webkit-scrollbar { display: none }
+.install code .p { color: var(--dim); user-select: none }
+.btn { border: 0; cursor: pointer; font: 600 14px var(--sans); border-radius: 9px; padding: 9px 15px; background: var(--acc); color: #0d1424; white-space: nowrap }
+.btn:hover { filter: brightness(1.07) }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line2) }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--mute) }
+.chips li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px }
+.chips b { color: var(--fg); font-weight: 600 }
+
+/* ------------------------------------------------ demo desktop */
+.demo { margin: 44px auto 0 }
+.screen { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--line2); box-shadow: 0 40px 120px -30px rgba(0,0,0,.8); user-select: none; touch-action: none;
+  background: radial-gradient(ellipse at 30% 10%, #f7768e55 0%, transparent 45%), radial-gradient(ellipse at 80% 90%, #ff9e6455 0%, transparent 50%), linear-gradient(160deg, #3b2a5c 0%, #5b3a6e 40%, #c0566e 75%, #f0a35e 100%) }
+.qbar { position: absolute; left: 0; right: 0; top: 0; height: 5.2%; min-height: 22px; display: flex; align-items: center; gap: 1.2%; padding: 0 1.4%; font: 600 clamp(9px, 1vw, 12px) var(--mono); color: #d7d9e6; background: rgba(14,15,21,.55); z-index: 30 }
+.qbar .ws { display: flex; gap: 8px; color: #9aa0b8 } .qbar .ws b { color: #fff }
+.qbar .clock { position: absolute; left: 50%; transform: translateX(-50%) }
+.qbar .right { margin-left: auto; display: flex; gap: 14px; align-items: center }
+.widget { position: relative; width: 16px; height: 16px; cursor: pointer; border-radius: 4px }
+.widget:hover { background: rgba(255,255,255,.12) }
+.widget i { position: absolute; width: 4.5px; height: 4.5px; border-radius: 50%; background: #d7d9e6; transform: translate(-50%, -50%) }
+.widget i.c { background: none; border: 1.2px solid #d7d9e6 }
+.widget.done i.c { background: var(--acc); border-color: var(--acc) }
+.widget.closed { opacity: .6 }
+.area { position: absolute; left: 0; right: 0; bottom: 0; top: max(5.2%, 22px) }
+.term { position: absolute; left: 1%; top: 1.6%; width: 98%; height: 96%; border-radius: 8px; border: 2px solid var(--acc); background: rgba(22,22,30,.95); padding: 2% 2.4%; font: clamp(7px, 1vw, 13px)/1.6 var(--mono); color: #a9b1d6; overflow: hidden }
+.term .k { color: #bb9af7 } .term .s { color: #9ece6a } .term .c { color: #565f89 } .term .fn { color: #7aa2f7 } .term .n { color: #ff9e64 }
+
+.card { position: absolute; width: 28%; background: #1d1f2b; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 30px 60px -20px rgba(0,0,0,.7); font-family: var(--mono); color: #c0caf5;
+  transition: transform .26s cubic-bezier(.2,.8,.2,1), opacity .2s, left .26s cubic-bezier(.2,.8,.2,1), top .26s cubic-bezier(.2,.8,.2,1); z-index: 10 }
+.card.dragging { transition: none }
+.card.min { opacity: 0; transform: scale(.2); pointer-events: none }
+.card.closed { opacity: 0; transform: scale(.9); pointer-events: none }
+.card .hd { display: flex; align-items: center; gap: 7px; padding: 0 3% 0 5%; height: clamp(26px, 3.2vw, 40px); cursor: grab; font-size: clamp(9px, 1vw, 13px); font-weight: 700 }
+.card .hd .dot { width: .75em; height: .75em; border-radius: 50%; background: var(--acc) }
+.card .hd .cnt { font-size: .82em; background: rgba(122,162,247,.16); border-radius: 99px; padding: 0 .6em }
+.card .hd .sp { flex: 1 }
+.card .hd button { background: none; border: 0; color: #c0caf5; width: 2em; height: 2em; border-radius: 7px; cursor: pointer; font: 700 1em var(--mono); display: grid; place-items: center }
+.card .hd button:hover, .card .hd button.on { background: rgba(255,255,255,.08) }
+.card .hd button:disabled { opacity: .3; cursor: default }
+.board { position: relative; margin: 1% 5.5% 0; aspect-ratio: 1; }
+.cell { position: absolute; width: 14.2857%; height: 14.2857%; background: #262838; display: grid; place-items: center }
+.hole { width: 40%; height: 40%; border-radius: 50%; background: #0f1017; box-shadow: inset 0 1px 0 rgba(255,255,255,.05) }
+.peg { position: absolute; width: 72%; height: 72%; left: 14%; top: 14%; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 34% 26%, #fff 0 9%, transparent 10%), radial-gradient(circle at 50% 22%, rgba(255,255,255,.45), transparent 55%), var(--acc);
+  box-shadow: 0 0 0 1px var(--accD), 2px 4px 5px rgba(0,0,0,.35); transition: transform .12s }
+.peg.sel { transform: scale(1.1); box-shadow: 0 0 0 2px #c0caf5, 2px 4px 5px rgba(0,0,0,.35) }
+.peg.fly { z-index: 5; transition: none; pointer-events: none }
+.peg.gone { animation: gone .2s forwards }
+@keyframes gone { to { transform: scale(.4); opacity: 0 } }
+.tgt { position: absolute; width: 62%; height: 62%; border-radius: 50%; border: 2px solid rgba(122,162,247,.6); cursor: pointer; animation: pulse 1.3s ease-in-out infinite }
+@keyframes pulse { 50% { opacity: .45 } }
+.card .ft { text-align: center; color: #686e86; font-size: clamp(7px, .8vw, 11px); padding: 3% 0 4% }
+.menu { position: absolute; right: 3%; top: clamp(26px, 3.2vw, 40px); width: 62%; background: #1d1f2b; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 2%; z-index: 12; font-size: clamp(8px, .9vw, 12px); box-shadow: 0 10px 30px rgba(0,0,0,.5); display: none }
+.menu.on { display: block }
+.menu .it { padding: .45em .8em; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between }
+.menu .it:hover { background: rgba(255,255,255,.07) }
+.menu .it.dis { opacity: .35; pointer-events: none }
+.menu .it.chk::after { content: "●"; color: var(--acc); font-size: .8em }
+.menu .lb { color: #686e86; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; padding: .7em .8em .2em }
+.menu hr { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: .4em .5em }
+.end { position: absolute; left: 3.5%; right: 3.5%; bottom: 16%; background: rgba(29,31,43,.95); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; text-align: center; padding: 4% 3%; z-index: 8; display: none }
+.end.on { display: block; animation: pop .26s cubic-bezier(.3,1.5,.5,1) }
+@keyframes pop { from { transform: scale(.94); opacity: 0 } }
+.end b { display: block; color: var(--acc); font-size: clamp(13px, 1.7vw, 22px) }
+.end.lost b { color: #c0caf5 }
+.end p { margin: .2em 0 .8em; color: #9aa0b8; font-size: clamp(8px, .85vw, 11px) }
+.end button { font: 700 clamp(8px, .85vw, 12px) var(--mono); border: 0; border-radius: 7px; padding: .5em 1em; margin: 0 .3em; cursor: pointer; background: rgba(255,255,255,.08); color: #c0caf5 }
+.end button.p { background: var(--acc); color: #10131f }
+.tab { position: absolute; right: 0; width: 9px; height: 13%; border-radius: 5px 0 0 5px; background: var(--acc); cursor: pointer; z-index: 11; display: none; flex-direction: column; gap: 5px; align-items: center; justify-content: center; transition: width .12s }
+.tab.left { left: 0; right: auto; border-radius: 0 5px 5px 0 }
+.tab.on { display: flex }
+.tab:hover { width: 14px }
+.tab i { width: 3px; height: 3px; border-radius: 50%; background: #1a1b26; opacity: .75 }
+.tab .peek { position: absolute; right: 22px; white-space: nowrap; font: 600 clamp(9px, .9vw, 12px) var(--mono); background: #1d1f2b; color: #c0caf5; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line2); opacity: 0; pointer-events: none; transition: opacity .15s }
+.tab.left .peek { right: auto; left: 22px }
+.tab:hover .peek { opacity: 1 }
+.hint { text-align: center; color: var(--dim); font-size: 14px; margin-top: 14px }
+
+section { padding: 80px 0 0 }
+h2 { font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -.025em; line-height: 1.1; margin: 0 0 14px }
+.sub { color: var(--mute); max-width: 680px; margin: 0 0 34px; font-size: 17px }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px }
+.f { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 22px }
+.f h3 { margin: 0 0 6px; font-size: 17px }
+.f p { margin: 0; color: var(--mute); font-size: 15px }
+.f .ic { font: 700 20px var(--mono); color: var(--acc); margin-bottom: 10px; display: block }
+.rules { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; align-items: center }
+.rules ol { margin: 0; padding-left: 1.2em; color: var(--mute) } .rules li { margin: .5em 0 } .rules li b { color: var(--fg) }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.shots figure { margin: 0 } .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block }
+.shots figcaption { color: var(--dim); font-size: 13px; margin-top: 8px }
+table { width: 100%; border-collapse: collapse; font-size: 15px }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top } td:first-child { white-space: nowrap; width: 1% }
+td:last-child { color: var(--mute) }
+pre.code { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 13.5px; color: #c7cbe0 } pre.code .c { color: var(--dim) }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px }
+.cta { text-align: center; padding: 90px 0 60px }
+footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--dim); font-size: 14px }
+footer .wrap { display: flex; gap: 18px; flex-wrap: wrap } footer a { text-decoration: none } footer a:hover { color: var(--fg) }
+@media (max-width: 860px) { .grid3, .shots, .two, .rules { grid-template-columns: 1fr } nav .links { display: none } .card { width: 46% } }
+</style>
+</head>
+<body class="en">
+
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="media/logo.png" alt="">OmaPeg</a>
+  <div class="links">
+    <a href="#play"><span data-l="en">Play</span><span data-l="pt">Jogar</span></a>
+    <a href="#features"><span data-l="en">Features</span><span data-l="pt">Recursos</span></a>
+    <a href="#rules"><span data-l="en">Rules</span><span data-l="pt">Regras</span></a>
+    <a href="#install"><span data-l="en">Install</span><span data-l="pt">Instalar</span></a>
+  </div>
+  <div class="lang"><button data-set="en" class="on">EN</button><button data-set="pt">PT</button></div>
+  <a class="gh" href="https://github.com/atomosdovini/omarchy-omapeg">GitHub</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span data-l="en">Omarchy plugin · peg solitaire</span><span data-l="pt">Plugin do Omarchy · Resta 1</span></div>
+  <h1 data-l="en">A round of peg solitaire,<br><em>right on your desktop.</em></h1>
+  <h1 data-l="pt">Uma partida de Resta 1,<br><em>direto no seu desktop.</em></h1>
+  <p class="lead" data-l="en">A small board <b>floats above your windows</b>, folds into a slim tab on the screen edge when you need the space, and <b>remembers your game</b> across restarts. Made for the minute between two tasks.</p>
+  <p class="lead" data-l="pt">Um tabuleiro pequeno <b>flutua por cima das janelas</b>, vira uma aba fininha na borda da tela quando você precisa de espaço e <b>lembra do seu jogo</b> mesmo depois de reiniciar. Feito para aquele minuto entre duas tarefas.</p>
+  <div class="install" id="install">
+    <code><span class="p">$ </span>omarchy plugin add https://github.com/atomosdovini/omarchy-omapeg --enable</code>
+    <button class="btn" id="copy"><span data-l="en">Copy</span><span data-l="pt">Copiar</span></button>
+  </div>
+  <ul class="chips">
+    <li><b>SUPER + ALT + P</b> <span data-l="en">open or minimize</span><span data-l="pt">abre ou minimiza</span></li>
+    <li><span data-l="en">click or drag to jump</span><span data-l="pt">clique ou arraste para pular</span></li>
+    <li><span data-l="en">right-click to undo</span><span data-l="pt">botão direito desfaz</span></li>
+    <li><span data-l="en">follows your theme</span><span data-l="pt">segue seu tema</span></li>
+    <li><span data-l="en">offline · no accounts</span><span data-l="pt">offline · sem contas</span></li>
+  </ul>
+
+  <div class="demo" id="play">
+    <div class="screen" id="screen">
+      <div class="qbar">
+        <div class="ws"><b>1</b> 2 3 4 5</div>
+        <div class="clock" id="clock">Thursday 16:20</div>
+        <div class="right">
+          <div class="widget" id="widget" title="OmaPeg">
+            <i style="left:50%;top:15%"></i><i style="left:15%;top:50%"></i><i class="c" style="left:50%;top:50%"></i><i style="left:85%;top:50%"></i><i style="left:50%;top:85%"></i>
+          </div>
+          <span>♪</span><span>⏻</span>
+        </div>
+      </div>
+      <div class="area" id="area">
+        <div class="term"><span class="c">// engine/Game.js</span><br><span class="k">function</span> <span class="fn">movesFrom</span>(cells, i) {<br>&nbsp;&nbsp;<span class="k">var</span> out = []<br>&nbsp;&nbsp;<span class="k">if</span> (cells[i] !== <span class="n">1</span>) <span class="k">return</span> out<br>&nbsp;&nbsp;<span class="k">var</span> r = Math.<span class="fn">floor</span>(i / SIZE), c = i % SIZE<br>&nbsp;&nbsp;<span class="k">for</span> (<span class="k">var</span> d = <span class="n">0</span>; d &lt; <span class="n">4</span>; d++) {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">var</span> dr = DIRS[d][<span class="n">0</span>], dc = DIRS[d][<span class="n">1</span>]<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">if</span> (<span class="fn">at</span>(cells, r + dr, c + dc) === <span class="n">1</span> &amp;&amp; <span class="fn">at</span>(cells, r + <span class="n">2</span> * dr, c + <span class="n">2</span> * dc) === <span class="n">0</span>)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;out.<span class="fn">push</span>({ from: i, over: ..., to: ... })<br>&nbsp;&nbsp;}<br>&nbsp;&nbsp;<span class="k">return</span> out<br>}<br><br><span class="c">// tests: 21 passed, 0 failed</span><br><span class="c">// … time for a quick round</span></div>
+
+        <div class="card" id="card" style="left:66%;top:5%">
+          <div class="hd" id="hd">
+            <span class="dot"></span><span class="ttl"><span data-l="en">Peg Solitaire</span><span data-l="pt">Resta 1</span></span><span class="cnt" id="cnt">32</span><span class="sp"></span>
+            <button id="undo" title="Undo">↶</button><button id="min" title="Minimize">–</button><button id="more">⋯</button>
+          </div>
+          <div class="board" id="board"></div>
+          <div class="end" id="end"><b id="endT"></b><p id="endS"></p><button id="endU"></button><button class="p" id="endN"></button></div>
+          <div class="ft" id="ft"></div>
+          <div class="menu" id="menu">
+            <div class="it" data-a="undo"><span data-l="en">Undo</span><span data-l="pt">Desfazer</span></div>
+            <div class="it" data-a="new"><span data-l="en">New game</span><span data-l="pt">Novo jogo</span></div>
+            <hr>
+            <div class="lb"><span data-l="en">Board</span><span data-l="pt">Tabuleiro</span></div>
+            <div class="it" data-a="english"><span data-l="en">English · 33</span><span data-l="pt">Inglês · 33</span></div>
+            <div class="it" data-a="european"><span data-l="en">European · 37</span><span data-l="pt">Francês · 37</span></div>
+            <hr>
+            <div class="it" data-a="min"><span data-l="en">Minimize</span><span data-l="pt">Minimizar</span></div>
+            <div class="it" data-a="close"><span data-l="en">Close</span><span data-l="pt">Fechar</span></div>
+          </div>
+        </div>
+        <div class="tab" id="tab"><i></i><i></i><i></i><span class="peek" id="peek"></span></div>
+      </div>
+    </div>
+    <p class="hint" data-l="en">This is the real thing, in your browser. Play a few moves, drag the board by its title, minimize it, close it and bring it back from the bar.</p>
+    <p class="hint" data-l="pt">É de verdade, no seu navegador. Faça algumas jogadas, arraste o tabuleiro pelo título, minimize, feche e traga de volta pela barra.</p>
+  </div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2 data-l="en">Made to stay out of the way</h2><h2 data-l="pt">Feito para não atrapalhar</h2>
+  <p class="sub" data-l="en">It's a game, so it should never cost you focus. OmaPeg lives on the shell's own layer, not in a window.</p>
+  <p class="sub" data-l="pt">É um jogo, então nunca deveria roubar seu foco. O OmaPeg vive na camada do próprio shell, não numa janela.</p>
+  <div class="grid3">
+    <div class="f"><span class="ic">▲</span><h3 data-l="en">Always on top</h3><h3 data-l="pt">Sempre por cima</h3><p data-l="en">Floats above your windows, never takes the keyboard, never shows up in alt-tab, never gets tiled. Around the board, clicks go to your windows.</p><p data-l="pt">Flutua sobre as janelas, nunca pega o teclado, não aparece no alt-tab e não entra no tiling. Em volta do tabuleiro, os cliques vão para as janelas.</p></div>
+    <div class="f"><span class="ic">▏</span><h3 data-l="en">Minimize to the edge</h3><h3 data-l="pt">Minimiza na borda</h3><p data-l="en">The <code>–</code> button folds it into a slim tab on the nearest edge. Hover to see the pegs left, click to come back.</p><p data-l="pt">O botão <code>–</code> recolhe numa aba fininha na borda mais próxima. Passe o mouse para ver os pinos restantes e clique para voltar.</p></div>
+    <div class="f"><span class="ic">⟲</span><h3 data-l="en">Remembers everything</h3><h3 data-l="pt">Lembra de tudo</h3><p data-l="en">The board, every move, open or minimized or closed, position and size. Restart the computer and it's where you left it.</p><p data-l="pt">O tabuleiro, cada jogada, aberto, minimizado ou fechado, posição e tamanho. Reinicie o computador e está onde você deixou.</p></div>
+    <div class="f"><span class="ic">↶</span><h3 data-l="en">Undo all the way</h3><h3 data-l="pt">Desfaz até o começo</h3><p data-l="en">Right-click anywhere on the board, or the arrow in the header. Every move can be taken back.</p><p data-l="pt">Botão direito em qualquer lugar do tabuleiro, ou a seta no cabeçalho. Toda jogada pode ser desfeita.</p></div>
+    <div class="f"><span class="ic">✚</span><h3 data-l="en">Two boards</h3><h3 data-l="pt">Dois tabuleiros</h3><p data-l="en">The classic English cross (33 holes) and the harder European board (37). Both can end with a single peg.</p><p data-l="pt">A cruz inglesa clássica (33 buracos) e o tabuleiro francês, mais difícil (37). Os dois podem terminar com um pino só.</p></div>
+    <div class="f"><span class="ic">◐</span><h3 data-l="en">Your theme, your language</h3><h3 data-l="pt">Seu tema, seu idioma</h3><p data-l="en">Pegs in your accent colour on any Omarchy theme. With Omarchy in Portuguese, it's <b>Resta 1</b>.</p><p data-l="pt">Pinos na sua cor de destaque em qualquer tema do Omarchy. Com o Omarchy em português, ele vira <b>Resta 1</b>.</p></div>
+  </div>
+</div></section>
+
+<section id="rules"><div class="wrap rules">
+  <div>
+    <h2 data-l="en">How to play</h2><h2 data-l="pt">Como jogar</h2>
+    <ol data-l="en">
+      <li><b>Jump</b> a peg over a neighbour (up, down, left or right) into the empty hole behind it.</li>
+      <li>The peg you jump over is <b>removed</b>.</li>
+      <li>Keep going until no move is left.</li>
+      <li>One peg left is a <b>win</b>. One peg left <b>in the centre</b> is a perfect game.</li>
+    </ol>
+    <ol data-l="pt">
+      <li><b>Pule</b> um pino por cima de um vizinho (cima, baixo, esquerda ou direita) até o buraco vazio logo atrás.</li>
+      <li>O pino pulado <b>sai</b> do tabuleiro.</li>
+      <li>Continue até não sobrar jogada.</li>
+      <li>Sobrou um pino: <b>vitória</b>. Sobrou um pino <b>no centro</b>: jogo perfeito.</li>
+    </ol>
+  </div>
+  <div class="shots" style="grid-template-columns:1fr"><figure><img src="media/shot-perfect.png" alt="A perfect game: one peg left, in the centre"><figcaption data-l="en">A perfect game, on the real desktop.</figcaption><figcaption data-l="pt">Um jogo perfeito, no desktop de verdade.</figcaption></figure></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2 data-l="en">On a real Omarchy desktop</h2><h2 data-l="pt">Num desktop Omarchy de verdade</h2>
+  <div class="shots">
+    <figure><img src="media/shot-play.png" alt=""><figcaption data-l="en">The chosen peg and the hole it can land in.</figcaption><figcaption data-l="pt">O pino escolhido e o buraco onde ele pode cair.</figcaption></figure>
+    <figure><img src="media/shot-menu.png" alt=""><figcaption data-l="en">The ⋯ menu: undo, new game, board, size, minimize, close.</figcaption><figcaption data-l="pt">O menu ⋯: desfazer, novo jogo, tabuleiro, tamanho, minimizar, fechar.</figcaption></figure>
+    <figure><img src="media/shot-light.png" alt=""><figcaption data-l="en">A light theme, with Omarchy in Portuguese.</figcaption><figcaption data-l="pt">Tema claro, com o Omarchy em português.</figcaption></figure>
+    <figure><img src="media/shot-tab.png" alt=""><figcaption data-l="en">Minimized: a slim tab on the edge.</figcaption><figcaption data-l="pt">Minimizado: uma aba fininha na borda.</figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="wrap two">
+  <div>
+    <h2 data-l="en">Bar and keys</h2><h2 data-l="pt">Barra e teclas</h2>
+    <table>
+      <tr><td><kbd>SUPER + ALT + P</kbd></td><td data-l="en">Open, or minimize when open</td><td data-l="pt">Abre, ou minimiza se estiver aberto</td></tr>
+      <tr><td data-l="en">Bar widget: click</td><td data-l="pt">Widget: clique</td><td data-l="en">Open or minimize</td><td data-l="pt">Abre ou minimiza</td></tr>
+      <tr><td data-l="en">Bar widget: middle-click</td><td data-l="pt">Widget: botão do meio</td><td data-l="en">New game</td><td data-l="pt">Novo jogo</td></tr>
+      <tr><td data-l="en">Right-click the board</td><td data-l="pt">Botão direito no tabuleiro</td><td data-l="en">Undo</td><td data-l="pt">Desfazer</td></tr>
+      <tr><td data-l="en">Double-click the title</td><td data-l="pt">Duplo clique no título</td><td data-l="en">Minimize</td><td data-l="pt">Minimizar</td></tr>
+    </table>
+    <p class="sub" style="margin-top:16px;font-size:15px" data-l="en">The key is bound only while OmaPeg runs, and only if it's free. Your Hyprland config is never touched.</p>
+    <p class="sub" style="margin-top:16px;font-size:15px" data-l="pt">A tecla só é registrada enquanto o OmaPeg roda, e só se estiver livre. Sua configuração do Hyprland nunca é alterada.</p>
+  </div>
+  <div>
+    <h2 data-l="en">Scriptable</h2><h2 data-l="pt">Dá para usar em scripts</h2>
+<pre class="code">omarchy-shell omapeg toggle    <span class="c"># open, minimize, close</span>
+omarchy-shell omapeg restart
+omarchy-shell omapeg undo
+omarchy-shell omapeg board european
+omarchy-shell omapeg size l    <span class="c"># s | m | l</span>
+omarchy-shell omapeg status    <span class="c"># JSON</span></pre>
+    <p class="sub" style="font-size:15px" data-l="en">Your game is one small file, <code>~/.local/state/omapeg/state.json</code>, written atomically. A damaged file is moved aside, never overwritten. No network, no accounts, no telemetry.</p>
+    <p class="sub" style="font-size:15px" data-l="pt">Seu jogo é um arquivo pequeno, <code>~/.local/state/omapeg/state.json</code>, gravado de forma atômica. Um arquivo estragado é movido para o lado, nunca sobrescrito. Sem rede, sem contas, sem telemetria.</p>
+  </div>
+</div></section>
+
+<section class="cta"><div class="wrap">
+  <h2 data-l="en">One more round?</h2><h2 data-l="pt">Mais uma partida?</h2>
+  <div class="install" style="margin:22px auto 0">
+    <code><span class="p">$ </span>omarchy plugin add https://github.com/atomosdovini/omarchy-omapeg --enable</code>
+    <button class="btn" id="copy2"><span data-l="en">Copy</span><span data-l="pt">Copiar</span></button>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>OmaPeg · MIT</span>
+  <a href="https://github.com/atomosdovini/omarchy-omapeg">GitHub</a>
+  <a href="https://github.com/atomosdovini/omarchy-omapeg/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/atomosdovini/omarchy-omalayer">OmaLayer</a>
+  <a href="https://github.com/atomosdovini/omarchy-omalife">OmaLife</a>
+</div></footer>
+
+<script>
+(function () {
+  // ---------------------------------------------------------------- language
+  var lang = (navigator.language || "").toLowerCase().indexOf("pt") === 0 ? "pt" : "en"
+  try { var saved = localStorage.getItem("omapeg-lang"); if (saved === "pt" || saved === "en") lang = saved } catch (e) {}
+  var T = {
+    en: { pegs: function (n) { return n === 1 ? "1 peg" : n + " pegs" }, title: "Peg Solitaire", perfect: "Perfect!", perfectS: "One peg, right in the centre.", won: "Only one left!", wonS: "Now try to end in the centre.", stuck: function (n) { return n + " left" }, stuckS: "No moves. Undo, or try again.", undo: "Undo", newg: "New game", tip: "Click a peg, then where it lands", stats: function (s) { return s.g + " games · " + s.w + " won · best " + (s.b || "–") } },
+    pt: { pegs: function (n) { return n === 1 ? "1 pino" : n + " pinos" }, title: "Resta 1", perfect: "Perfeito!", perfectS: "Um pino, bem no centro.", won: "Resta 1!", wonS: "Agora tente terminar no centro.", stuck: function (n) { return "Restam " + n }, stuckS: "Sem jogadas. Desfaça ou tente de novo.", undo: "Desfazer", newg: "Novo jogo", tip: "Clique num pino e depois onde ele cai", stats: function (s) { return s.g + " jogos · " + s.w + " vitórias · melhor " + (s.b || "–") } }
+  }
+  function setLang(l) {
+    lang = l; document.body.className = l; document.documentElement.lang = l === "pt" ? "pt-BR" : "en"
+    document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.set === l) })
+    try { localStorage.setItem("omapeg-lang", l) } catch (e) {}
+    render()
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.set) } })
+  function copy(btn) {
+    navigator.clipboard && navigator.clipboard.writeText("omarchy plugin add https://github.com/atomosdovini/omarchy-omapeg --enable")
+    var old = btn.innerHTML; btn.textContent = lang === "pt" ? "Copiado" : "Copied"; setTimeout(function () { btn.innerHTML = old }, 1300)
+  }
+  document.getElementById("copy").onclick = function () { copy(this) }
+  document.getElementById("copy2").onclick = function () { copy(this) }
+  var d = new Date(); document.getElementById("clock").textContent = d.toLocaleDateString("en-US", { weekday: "long" }) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+
+  // ---------------------------------------------------------------- rules (same as engine/Game.js)
+  var L = {
+    english: { rows: ["  ###  ", "  ###  ", "#######", "#######", "#######", "  ###  ", "  ###  "], start: 24 },
+    european: { rows: ["  ###  ", " ##### ", "#######", "#######", "#######", " ##### ", "  ###  "], start: 10 }
+  }
+  function holes(n) { var o = []; for (var r = 0; r < 7; r++) for (var c = 0; c < 7; c++) o.push(L[n].rows[r][c] === "#" ? 1 : -1); return o }
+  function fresh(n) { var b = holes(n); b[L[n].start] = 0; return b }
+  function at(b, r, c) { return r < 0 || c < 0 || r > 6 || c > 6 ? -1 : b[r * 7 + c] }
+  function movesFrom(b, i) {
+    var o = []; if (b[i] !== 1) return o
+    var r = Math.floor(i / 7), c = i % 7
+    ;[[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (dd) {
+      if (at(b, r + dd[0], c + dd[1]) === 1 && at(b, r + 2 * dd[0], c + 2 * dd[1]) === 0) o.push({ from: i, over: (r + dd[0]) * 7 + c + dd[1], to: (r + 2 * dd[0]) * 7 + c + 2 * dd[1] })
+    })
+    return o
+  }
+  function anyMove(b) { for (var i = 0; i < 49; i++) if (movesFrom(b, i).length) return true; return false }
+  function pegs(b) { return b.filter(function (v) { return v === 1 }).length }
+
+  // ---------------------------------------------------------------- state
+  var S = { layout: "english", cells: fresh("english"), hist: [], view: "open", stats: { g: 0, w: 0, b: 0 }, counted: false }
+  try { var raw = JSON.parse(localStorage.getItem("omapeg-demo") || "null"); if (raw && raw.cells && raw.cells.length === 49) S = Object.assign(S, raw) } catch (e) {}
+  function save() { try { localStorage.setItem("omapeg-demo", JSON.stringify(S)) } catch (e) {} }
+  var sel = -1
+
+  var $ = function (id) { return document.getElementById(id) }
+  var board = $("board"), card = $("card"), tab = $("tab"), menu = $("menu"), area = $("area")
+
+  function result() { var n = pegs(S.cells); return { done: !anyMove(S.cells), n: n, won: n === 1, perfect: n === 1 && S.cells[24] === 1 } }
+
+  function render() {
+    var shape = holes(S.layout), tg = sel >= 0 ? movesFrom(S.cells, sel).map(function (m) { return m.to }) : []
+    board.innerHTML = ""
+    for (var i = 0; i < 49; i++) {
+      if (shape[i] === -1) continue
+      var cell = document.createElement("div"); cell.className = "cell"; cell.dataset.i = i
+      cell.style.left = (i % 7) * 14.2857 + "%"; cell.style.top = Math.floor(i / 7) * 14.2857 + "%"
+      cell.innerHTML = '<div class="hole"></div>'
+      if (tg.indexOf(i) >= 0) { var t = document.createElement("div"); t.className = "tgt"; cell.appendChild(t) }
+      if (S.cells[i] === 1) { var p = document.createElement("div"); p.className = "peg" + (i === sel ? " sel" : ""); cell.appendChild(p) }
+      board.appendChild(cell)
+    }
+    var r = result()
+    $("cnt").textContent = r.n
+    $("undo").disabled = !S.hist.length
+    $("ft").textContent = S.stats.g ? T[lang].stats(S.stats) : T[lang].tip
+    var end = $("end")
+    end.classList.toggle("on", r.done); end.classList.toggle("lost", !r.won)
+    $("endT").textContent = r.perfect ? T[lang].perfect : r.won ? T[lang].won : T[lang].stuck(r.n)
+    $("endS").textContent = r.perfect ? T[lang].perfectS : r.won ? T[lang].wonS : T[lang].stuckS
+    $("endU").textContent = T[lang].undo; $("endN").textContent = T[lang].newg
+    $("peek").textContent = T[lang].title + " · " + T[lang].pegs(r.n)
+    card.classList.toggle("min", S.view === "min"); card.classList.toggle("closed", S.view === "closed")
+    tab.classList.toggle("on", S.view === "min")
+    var w = $("widget"); w.classList.toggle("done", r.done); w.classList.toggle("closed", S.view === "closed")
+    document.querySelectorAll('.menu .it[data-a="english"], .menu .it[data-a="european"]').forEach(function (el) { el.classList.toggle("chk", el.dataset.a === S.layout) })
+    document.querySelector('.menu .it[data-a="undo"]').classList.toggle("dis", !S.hist.length)
+    placeTab()
+  }
+
+  function play(from, to, animate) {
+    var m = movesFrom(S.cells, from).filter(function (x) { return x.to === to })[0]
+    if (!m) return false
+    S.cells = S.cells.slice(); S.cells[m.from] = 0; S.cells[m.over] = 0; S.cells[m.to] = 1
+    S.hist.push(m); sel = -1
+    var r = result()
+    if (r.done && !S.counted) { S.stats.g++; if (r.won) S.stats.w++; if (!S.stats.b || r.n < S.stats.b) S.stats.b = r.n; S.counted = true }
+    save()
+    if (animate) {
+      var cs = board.querySelectorAll(".cell"), byI = {}
+      cs.forEach(function (c) { byI[c.dataset.i] = c })
+      var fp = byI[m.from].querySelector(".peg"), op = byI[m.over].querySelector(".peg")
+      if (op) op.classList.add("gone")
+      if (fp) {
+        var dx = ((m.to % 7) - (m.from % 7)) * 100 / 0.72, dy = (Math.floor(m.to / 7) - Math.floor(m.from / 7)) * 100 / 0.72
+        fp.classList.add("fly"); byI[m.from].style.zIndex = 5
+        fp.animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(" + dx / 2 + "%," + (dy / 2 - 60) + "%) scale(1.18)" }, { transform: "translate(" + dx + "%," + dy + "%) scale(1)" }], { duration: 190, easing: "ease-in-out" }).onfinish = render
+        return true
+      }
+    }
+    render(); return true
+  }
+  function undo() { var m = S.hist.pop(); if (!m) return; S.cells = S.cells.slice(); S.cells[m.from] = 1; S.cells[m.over] = 1; S.cells[m.to] = 0; sel = -1; save(); render() }
+  function restart(l) { S.layout = l || S.layout; S.cells = fresh(S.layout); S.hist = []; S.counted = false; sel = -1; save(); render() }
+  function setView(v) { S.view = v; sel = -1; menu.classList.remove("on"); save(); render() }
+
+  // ---------------------------------------------------------------- input
+  function cellIdx(e) { var c = e.target.closest(".cell"); return c ? +c.dataset.i : -1 }
+  var drag = null
+  board.addEventListener("contextmenu", function (e) { e.preventDefault(); undo() })
+  board.addEventListener("pointerdown", function (e) {
+    menu.classList.remove("on")
+    if (e.button === 2) return
+    var i = cellIdx(e)
+    if (sel >= 0 && movesFrom(S.cells, sel).some(function (m) { return m.to === i })) { play(sel, i, true); return }
+    if (i >= 0 && movesFrom(S.cells, i).length) {
+      sel = i; render()
+      var peg = board.querySelector('.cell[data-i="' + i + '"] .peg')
+      drag = { i: i, x: e.clientX, y: e.clientY, peg: peg, moved: false }
+      board.setPointerCapture(e.pointerId)
+    } else { sel = -1; render() }
+  })
+  board.addEventListener("pointermove", function (e) {
+    if (!drag || !drag.peg) return
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; drag.peg.classList.add("fly"); drag.peg.parentNode.style.zIndex = 5 }
+    if (drag.moved) drag.peg.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.12)"
+  })
+  board.addEventListener("pointerup", function (e) {
+    if (!drag) return
+    var d = drag; drag = null
+    if (!d.moved) return
+    var el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest(".cell")
+    if (!(c && play(d.i, +c.dataset.i, false))) render()
+  })
+  $("undo").onclick = undo
+  $("min").onclick = function () { setView("min") }
+  $("more").onclick = function (e) { e.stopPropagation(); menu.classList.toggle("on") }
+  $("endU").onclick = undo
+  $("endN").onclick = function () { restart() }
+  menu.addEventListener("click", function (e) {
+    var it = e.target.closest(".it"); if (!it) return
+    var a = it.dataset.a
+    menu.classList.remove("on")
+    if (a === "undo") undo(); else if (a === "new") restart(); else if (a === "english" || a === "european") restart(a)
+    else if (a === "min") setView("min"); else if (a === "close") setView("closed")
+  })
+  tab.onclick = function () { setView("open") }
+  $("widget").onclick = function () { setView(S.view === "open" ? "min" : "open") }
+  $("widget").onauxclick = function (e) { if (e.button === 1) { e.preventDefault(); restart(); setView("open") } }
+
+  // drag the card by its header; snap to edges; minimize goes to the nearest side
+  var hd = $("hd"), moving = null
+  hd.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("button")) return
+    menu.classList.remove("on")
+    moving = { x: e.clientX, y: e.clientY, l: card.offsetLeft, t: card.offsetTop }
+    card.classList.add("dragging"); hd.setPointerCapture(e.pointerId); hd.style.cursor = "grabbing"
+  })
+  hd.addEventListener("pointermove", function (e) {
+    if (!moving) return
+    var W = area.clientWidth, H = area.clientHeight
+    var l = Math.max(0, Math.min(W - card.offsetWidth, moving.l + e.clientX - moving.x))
+    var t = Math.max(0, Math.min(H - card.offsetHeight, moving.t + e.clientY - moving.y))
+    card.style.left = l / W * 100 + "%"; card.style.top = t / H * 100 + "%"
+  })
+  hd.addEventListener("pointerup", function () {
+    if (!moving) return
+    moving = null; card.classList.remove("dragging"); hd.style.cursor = ""
+    var W = area.clientWidth, H = area.clientHeight, l = card.offsetLeft, t = card.offsetTop
+    if (l < 14) card.style.left = "0%"; else if (W - l - card.offsetWidth < 14) card.style.left = (W - card.offsetWidth) / W * 100 + "%"
+    if (t < 14) card.style.top = "0%"; else if (H - t - card.offsetHeight < 14) card.style.top = (H - card.offsetHeight) / H * 100 + "%"
+    placeTab()
+  })
+  hd.addEventListener("dblclick", function (e) { if (!e.target.closest("button")) setView("min") })
+  function placeTab() {
+    var W = area.clientWidth, H = area.clientHeight; if (!W) return
+    var left = card.offsetLeft + card.offsetWidth / 2 < W / 2
+    tab.classList.toggle("left", left)
+    var th = tab.offsetHeight || H * .13
+    tab.style.top = Math.max(0, Math.min(H - th, card.offsetTop + card.offsetHeight / 2 - th / 2)) + "px"
+    card.style.transformOrigin = left ? "left center" : "right center"
+  }
+  window.addEventListener("resize", placeTab)
+
+  setLang(lang)
+})()
+</script>
+</body>
+</html>

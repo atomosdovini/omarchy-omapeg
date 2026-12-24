@@ -19,6 +19,7 @@ Item {
     property bool ready: false
     property bool writable: false
     property bool _pending: false
+    property int _retries: 0
 
     function set(patch) {
         var c = JSON.parse(JSON.stringify(store.s))
@@ -66,7 +67,12 @@ Item {
             else console.warn("omapeg: could not read state.json; not writing it this session")
             store.ready = true
         }
-        onSaveFailed: console.warn("omapeg: could not save state.json")
+        // e.g. the folder was not there yet: keep the change and try once more
+        onSaveFailed: {
+            console.warn("omapeg: could not save state.json")
+            if (store._retries++ < 3) { store._pending = true; Quickshell.execDetached(["mkdir", "-p", store.stateDir]); saveSoon.restart() }
+        }
+        onSaved: store._retries = 0
     }
 
     // mv is a rename: the damaged file is kept whole, never overwritten.
