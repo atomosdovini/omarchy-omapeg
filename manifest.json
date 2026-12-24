@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.atomosdovini.omapeg",
+  "name": "OmaPeg",
+  "version": "0.1.0",
+  "author": "atomosdovini",
+  "license": "MIT",
+  "repository": "https://github.com/atomosdovini/omarchy-omapeg",
+  "description": "Peg solitaire that lives on your desktop. A small board floats above your windows for a round between tasks, folds into a slim tab on the screen edge, and remembers your game across restarts. English and European boards, undo, drag or click to jump, follows your Omarchy theme. SUPER+ALT+P to open or minimize. · PT: Resta 1 no seu desktop: tabuleiro flutuante que minimiza na borda e lembra o jogo.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "OmaPeg",
+    "description": "Peg solitaire: click to open or minimize the board, middle-click for a new game",
+    "category": "Desktop",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
